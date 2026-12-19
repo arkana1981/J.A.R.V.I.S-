@@ -1,7 +1,6 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-// Helper ringan buat komunikasi ke Supabase REST API
 async function sbFetch(path, options = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...options,
@@ -21,27 +20,41 @@ async function sbFetch(path, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Verifikasi token login Supabase dari header Authorization
+async function getUserFromToken(req) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`
+    }
+  });
+  if (!res.ok) return null;
+  return await res.json();
+}
+
 export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const requiredPin = process.env.JARVIS_PIN;
-
   if (!apiKey || !SUPABASE_URL || !SUPABASE_KEY) {
-    return res.status(500).json({ error: 'Env variable (GEMINI_API_KEY / SUPABASE_*) belum lengkap di Vercel.' });
+    return res.status(500).json({ error: 'Environment variable di Vercel belum lengkap.' });
   }
 
-  // Ambil data awal lintas device (riwayat chat, todos, memories)
+  // GET: ambil riwayat chat, memori & todos milik user yang sedang login
   if (req.method === 'GET') {
-    const pin = req.headers['x-jarvis-pin'];
-    if (requiredPin && pin !== requiredPin) {
-      return res.status(401).json({ error: 'PIN salah.' });
-    }
+    const user = await getUserFromToken(req);
+    if (!user) return res.status(401).json({ error: 'Sesi habis, silakan login ulang.' });
+
     try {
       const [todos, memories, recentChats] = await Promise.all([
-        sbFetch('todos?select=id,task&order=id.asc'),
-        sbFetch('memories?select=id,fact&order=id.asc'),
-        sbFetch('chats?select=role,content,created_at&order=id.desc&limit=40')
+        sbFetch(`todos?user_id=eq.${user.id}&select=id,task&order=id.asc`),
+        sbFetch(`memories?user_id=eq.${user.id}&select=id,fact&order=id.asc`),
+        sbFetch(`chats?user_id=eq.${user.id}&select=role,content,created_at&order=id.desc&limit=50`)
       ]);
       return res.status(200).json({
+        user: { email: user.email, name: user.user_metadata?.name || user.email.split('@')[0] },
         todos,
         memories,
         chats: recentChats.reverse()
@@ -55,23 +68,113 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { pin, model, message, os } = req.body || {};
-  if (requiredPin && pin !== requiredPin) {
-    return res.status(401).json({ error: 'PIN salah atau belum diisi.' });
+  const body = req.body || {};
+
+  // === AUTH: Daftar / Login langsung lewat web ===
+  if (body.action === 'signup') {
+    const { email, password, name } = body;
+    if (!email || !password || password.length < 6) {
+      return res.status(400).json({ error: 'Email wajib diisi & password minimal 6 karakter.' });
+    }
+    try {
+      const createRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { name: name || email.split('@')[0] }
+        })
+      });
+      const created = await createRes.json();
+      if (!createRes.ok) {
+        return res.status(createRes.status).json({ error: created?.msg || created?.message || 'Gagal daftar.' });
+      }
+      // Langsung login setelah daftar
+      const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      });
+      const session = await loginRes.json();
+      if (!loginRes.ok) {
+        return res.status(loginRes.status).json({ error: session?.error_description || 'Akun dibuat, silakan login manual.' });
+      }
+      return res.status(200).json({
+        token: session.access_token,
+        user: { email: session.user.email, name: session.user.user_metadata?.name || name || email.split('@')[0] }
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
   }
+
+  if (body.action === 'login') {
+    const { email, password } = body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email dan password wajib diisi.' });
+    }
+    try {
+      const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      });
+      const session = await loginRes.json();
+      if (!loginRes.ok) {
+        return res.status(401).json({ error: session?.error_description || 'Email atau password salah.' });
+      }
+      return res.status(200).json({
+        token: session.access_token,
+        user: { email: session.user.email, name: session.user.user_metadata?.name || email.split('@')[0] }
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
+  // === DELETE TODO ===
+  if (body.action === 'delete_todo') {
+    const user = await getUserFromToken(req);
+    if (!user) return res.status(401).json({ error: 'Sesi habis.' });
+    try {
+      await sbFetch(`todos?id=eq.${parseInt(body.id, 10)}&user_id=eq.${user.id}`, { method: 'DELETE' });
+      const todos = await sbFetch(`todos?user_id=eq.${user.id}&select=id,task&order=id.asc`);
+      return res.status(200).json({ todos });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
+  // === CHAT WITH JARVIS ===
+  const user = await getUserFromToken(req);
+  if (!user) return res.status(401).json({ error: 'Silakan login terlebih dahulu.' });
+
+  const { model, message, os } = body;
   if (!message || typeof message !== 'string') {
     return res.status(400).json({ error: 'Pesan kosong.' });
   }
 
   const allowedModels = ['gemini-2.5-flash', 'gemini-2.5-pro'];
   const targetModel = allowedModels.includes(model) ? model : 'gemini-2.5-flash';
+  const userName = user.user_metadata?.name || 'Daffa';
 
   try {
-    // 1. Tarik konteks dari Supabase (16 chat terakhir + semua fakta memori + todos)
     const [recentChats, memories, todos] = await Promise.all([
-      sbFetch('chats?select=role,content&order=id.desc&limit=16'),
-      sbFetch('memories?select=fact&order=id.asc'),
-      sbFetch('todos?select=id,task&order=id.asc')
+      sbFetch(`chats?user_id=eq.${user.id}&select=role,content&order=id.desc&limit=18`),
+      sbFetch(`memories?user_id=eq.${user.id}&select=fact&order=id.asc`),
+      sbFetch(`todos?user_id=eq.${user.id}&select=id,task&order=id.asc`)
     ]);
 
     const history = recentChats.reverse().map((c) => ({
@@ -80,16 +183,16 @@ export default async function handler(req, res) {
     }));
     history.push({ role: 'user', parts: [{ text: message }] });
 
-    const memoryList = memories.map((m) => `- ${m.fact}`).join('\n') || '(Belum ada memori tersimpan)';
+    const memoryList = memories.map((m) => `- ${m.fact}`).join('\n') || '(Belum ada memori)';
     const todoList = todos.map((t, i) => `${i}: [id=${t.id}] ${t.task}`).join('\n') || '(Kosong)';
 
-    const systemInstruction = `Kamu adalah J.A.R.V.I.S., asisten pribadi milik Daffa.
-Gaya bicara: akrab kayak teman cerdas, hangat, tajam, logis, to-the-point, Bahasa Indonesia santai.
+    const systemInstruction = `Kamu adalah J.A.R.V.I.S., asisten AI pribadi milik ${userName}.
+Gaya bicara: akrab, hangat, cerdas, tajam, sedikit witty seperti JARVIS di Iron Man tapi tetap pakai Bahasa Indonesia santai dan natural.
 
-Perangkat user saat ini: ${os || 'Web'}.
+Perangkat: ${os || 'Web'}.
 Waktu saat ini: ${new Date().toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} WIB.
 
-Memori jangka panjang tentang Daffa:
+Memori jangka panjang tentang ${userName}:
 ${memoryList}
 
 Daftar To-Do saat ini:
@@ -98,24 +201,22 @@ ${todoList}
 ATURAN OUTPUT:
 Balas HANYA dalam JSON valid tanpa markdown \`\`\`:
 {
-  "reply": "jawaban natural, cerdas, dan fleksibel untuk Daffa",
+  "reply": "jawaban natural, cerdas, dan fleksibel untuk ${userName}",
   "actions": [
     {
       "type": "open_url" | "open_app" | "add_todo" | "remove_todo" | "timer" | "save_memory",
-      "value": "URL / nama app / teks tugas / id angka todo untuk remove_todo / label timer / fakta penting baru tentang user untuk save_memory",
+      "value": "URL / nama app / teks tugas / id angka todo untuk remove_todo / label timer / fakta penting baru untuk save_memory",
       "seconds": 0
     }
   ]
 }
-Penting: kalau Daffa nyebutin fakta pribadi, target, proyek, atau kebiasaan baru yang layak diingat selamanya, otomatis tambahkan aksi "save_memory".`;
+Kalau ${userName} menyebut fakta pribadi, proyek, kebiasaan, atau target baru yang layak diingat lintas device, otomatis tambahkan aksi "save_memory".`;
 
-    // 2. Simpan pesan user ke database (permanen)
     await sbFetch('chats', {
       method: 'POST',
-      body: JSON.stringify({ role: 'user', content: message })
+      body: JSON.stringify({ user_id: user.id, role: 'user', content: message })
     });
 
-    // 3. Panggil Gemini API
     const gemRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`,
       {
@@ -126,7 +227,7 @@ Penting: kalau Daffa nyebutin fakta pribadi, target, proyek, atau kebiasaan baru
           contents: history,
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.7,
+            temperature: 0.75,
             thinkingConfig: { thinkingBudget: targetModel.includes('pro') ? 4096 : 1024 }
           }
         })
@@ -140,38 +241,35 @@ Penting: kalau Daffa nyebutin fakta pribadi, target, proyek, atau kebiasaan baru
 
     const raw = gemData?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     const parsed = JSON.parse(raw);
-    const replyText = parsed.reply || 'Siap, Bos.';
+    const replyText = parsed.reply || 'Siap.';
     const actions = Array.isArray(parsed.actions) ? parsed.actions : [];
 
-    // 4. Simpan balasan JARVIS ke database (permanen)
     await sbFetch('chats', {
       method: 'POST',
-      body: JSON.stringify({ role: 'model', content: replyText })
+      body: JSON.stringify({ user_id: user.id, role: 'model', content: replyText })
     });
 
-    // 5. Jalankan aksi database (save_memory, add_todo, remove_todo) di server
     for (const act of actions) {
       if (act.type === 'save_memory' && act.value) {
-        await sbFetch('memories?on_conflict=fact', {
+        await sbFetch('memories?on_conflict=user_id,fact', {
           method: 'POST',
           prefer: 'resolution=ignore-duplicates',
-          body: JSON.stringify({ fact: act.value.trim() })
+          body: JSON.stringify({ user_id: user.id, fact: act.value.trim() })
         });
       } else if (act.type === 'add_todo' && act.value) {
         await sbFetch('todos', {
           method: 'POST',
-          body: JSON.stringify({ task: act.value.trim() })
+          body: JSON.stringify({ user_id: user.id, task: act.value.trim() })
         });
       } else if (act.type === 'remove_todo' && act.value) {
         const todoId = parseInt(act.value, 10);
         if (!isNaN(todoId)) {
-          await sbFetch(`todos?id=eq.${todoId}`, { method: 'DELETE' });
+          await sbFetch(`todos?id=eq.${todoId}&user_id=eq.${user.id}`, { method: 'DELETE' });
         }
       }
     }
 
-    // 6. Kembalikan balasan + aksi sisi browser (open_url, open_app, timer) + daftar todos terbaru
-    const updatedTodos = await sbFetch('todos?select=id,task&order=id.asc');
+    const updatedTodos = await sbFetch(`todos?user_id=eq.${user.id}&select=id,task&order=id.asc`);
     return res.status(200).json({
       reply: replyText,
       todos: updatedTodos,
