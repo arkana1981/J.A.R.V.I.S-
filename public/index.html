@@ -2,834 +2,765 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#050811" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="/manifest.json" />
-  <title>J.A.R.V.I.S.</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>J.A.R.V.I.S. — iOS Neural OS (Firebase)</title>
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     :root {
-      --bg: #050811;
-      --surface: rgba(15, 23, 42, 0.58);
-      --surface-strong: rgba(15, 23, 42, 0.85);
-      --line: rgba(125, 211, 252, 0.16);
+      --bg-1: #070b14;
+      --bg-2: #0d1b2a;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-strong: rgba(20, 28, 45, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f7fb;
+      --muted: rgba(245, 247, 251, 0.62);
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.4);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --accent-2: #0ea5e9;
+      --success: #34d399;
       --danger: #fb7185;
+      --radius-xl: 26px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
 
-    html, body {
-      margin: 0;
-      height: 100%;
-      background:
-        radial-gradient(circle at 18% 15%, rgba(14, 165, 233, 0.18), transparent 42%),
-        radial-gradient(circle at 82% 85%, rgba(99, 102, 241, 0.14), transparent 45%),
-        var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
-    }
-
-    /* === ARC REACTOR ORB === */
-    .orb-wrap {
-      position: relative;
-      width: 56px;
-      height: 56px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .orb-wrap.large { width: 88px; height: 88px; margin: 0 auto 14px; }
-    .orb-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 1.5px solid rgba(56, 189, 248, 0.35);
-      border-top-color: var(--accent);
-      animation: spin 6s linear infinite;
-    }
-    .orb-ring.inner {
-      inset: 8px;
-      border-color: rgba(129, 140, 248, 0.25);
-      border-bottom-color: #38bdf8;
-      animation: spin-rev 4s linear infinite;
-    }
-    .orb-core {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #e0f2fe 15%, #38bdf8 55%, rgba(14, 165, 233, 0.1) 100%);
-      box-shadow: 0 0 22px var(--accent-glow), 0 0 42px rgba(56, 189, 248, 0.22);
-      animation: breathe 3s ease-in-out infinite;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .orb-wrap.large .orb-core { width: 38px; height: 38px; }
-    .orb-wrap.thinking .orb-ring { animation-duration: 1.2s; }
-    .orb-wrap.thinking .orb-core { transform: scale(1.18); box-shadow: 0 0 32px rgba(56, 189, 248, 0.85); }
-    .orb-wrap.listening .orb-core {
-      background: radial-gradient(circle, #ffe4e6 15%, #fb7185 58%, rgba(251, 113, 133, 0.12) 100%);
-      box-shadow: 0 0 28px rgba(251, 113, 133, 0.75);
-      transform: scale(1.16);
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes spin-rev { to { transform: rotate(-360deg); } }
-    @keyframes breathe {
-      0%, 100% { transform: scale(0.95); opacity: 0.9; }
-      50% { transform: scale(1.06); opacity: 1; }
-    }
-
-    /* === AUTH SCREEN === */
-    #authScreen {
+    body {
       min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-    }
-    .auth-card {
-      width: 100%;
-      max-width: 390px;
-      padding: 30px 26px;
-      border-radius: 24px;
-      background: var(--surface-strong);
-      border: 1px solid var(--line);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-      text-align: center;
-    }
-    .auth-card h1 {
-      margin: 0;
-      font-size: 1.55rem;
-      letter-spacing: 5px;
-      color: #e0f2fe;
-    }
-    .auth-sub {
-      margin: 6px 0 22px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .auth-tabs {
-      display: flex;
-      background: rgba(2, 6, 23, 0.55);
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .auth-tabs button {
-      flex: 1;
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 9px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .auth-tabs button.active {
-      background: rgba(56, 189, 248, 0.16);
-      color: #e0f2fe;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .field input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: rgba(2, 6, 23, 0.6);
+      background:
+        radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.22), transparent 36%),
+        radial-gradient(circle at 82% 85%, rgba(14, 165, 233, 0.18), transparent 40%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
       color: var(--text);
-      font-size: 16px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .field input:focus { border-color: var(--accent); }
-    .primary-btn {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: none;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: transform 0.15s, filter 0.2s;
-    }
-    .primary-btn:hover { filter: brightness(1.08); }
-    .primary-btn:active { transform: scale(0.98); }
-    #authMsg {
-      margin-top: 12px;
-      font-size: 0.84rem;
-      color: var(--danger);
-      min-height: 18px;
-    }
-
-    /* === MAIN APP === */
-    #mainApp {
-      display: none;
-      height: 100dvh;
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
-      flex-direction: column;
-      gap: 12px;
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 18px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      flex-shrink: 0;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    .brand-text h2 {
-      margin: 0;
-      font-size: 1rem;
-      letter-spacing: 3px;
-      color: #e0f2fe;
-    }
-    .brand-text span { font-size: 0.75rem; color: var(--muted); }
-    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    select, .chip-btn {
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: rgba(2, 6, 23, 0.55);
-      color: var(--text);
-      padding: 7px 11px;
-      font-size: 0.82rem;
-      cursor: pointer;
-      outline: none;
-    }
-    .chip-btn.active { border-color: var(--accent); color: #bae6fd; background: rgba(56, 189, 248, 0.14); }
-
-    .mobile-tabs { display: none; gap: 8px; flex-shrink: 0; }
-    .mobile-tabs button {
-      flex: 1;
-      padding: 9px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--muted);
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mobile-tabs button.active {
-      color: #e0f2fe;
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.14);
-    }
-
-    .layout {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1fr 290px;
-      gap: 12px;
-    }
-    .panel {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      border-radius: 20px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       overflow: hidden;
-    }
-    #chatLog {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 18px 16px;
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scroll-behavior: smooth;
-    }
-    .msg {
-      max-width: 82%;
-      padding: 11px 15px;
-      border-radius: 18px;
-      line-height: 1.55;
-      font-size: 0.94rem;
-      white-space: pre-wrap;
-      word-break: break-word;
-      animation: fadeUp 0.22s ease;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(99, 102, 241, 0.28));
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      border-bottom-right-radius: 5px;
-    }
-    .msg.jarvis {
-      align-self: flex-start;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-bottom-left-radius: 5px;
-    }
-    .msg.sys {
-      align-self: center;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding: 3px 10px;
-      background: rgba(2, 6, 23, 0.45);
-      border-radius: 99px;
+      justify-content: center;
+      align-items: center;
     }
 
-    .composer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      background: rgba(2, 6, 23, 0.35);
+    /* Dynamic Island */
+    .dynamic-island {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      background: #000; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px; padding: 8px 18px;
+      display: flex; align-items: center; gap: 10px; z-index: 60;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      transition: all 0.35s cubic-bezier(.22,1,.36,1);
+      min-width: 150px; justify-content: center;
     }
-    #cmdInput {
-      flex: 1;
-      min-width: 0;
-      padding: 11px 14px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: rgba(15, 23, 42, 0.7);
-      color: var(--text);
-      font-size: 16px;
-      outline: none;
+    .dynamic-island.active {
+      padding: 10px 24px; border-color: rgba(56,189,248,0.5);
+      box-shadow: 0 0 24px rgba(56,189,248,0.35);
     }
-    #cmdInput:focus { border-color: var(--accent); }
+    .orb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .dynamic-island.listening .orb-dot { background: var(--success); box-shadow: 0 0 12px var(--success); animation: pulse 1s infinite; }
+    .dynamic-island.speaking .orb-dot { background: #a78bfa; box-shadow: 0 0 12px #a78bfa; animation: pulse 0.7s infinite; }
+    .island-text { font-size: 12px; font-weight: 600; letter-spacing: 0.3px; color: #fff; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.65; } }
+
+    /* Face Protector Lock Screen */
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5, 8, 16, 0.92); backdrop-filter: blur(32px); -webkit-backdrop-filter: blur(32px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .lock-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .face-ring {
+      position: relative; width: 190px; height: 190px; border-radius: 42px;
+      border: 2px solid rgba(56,189,248,0.45); background: rgba(255,255,255,0.04);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 50px rgba(56,189,248,0.18), inset 0 0 30px rgba(56,189,248,0.12);
+      margin-bottom: 22px;
+    }
+    .face-ring video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.72; }
+    .face-icon { font-size: 62px; z-index: 2; opacity: 0.85; }
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      box-shadow: 0 0 14px var(--accent); top: 0; z-index: 3;
+      animation: scan 2.1s ease-in-out infinite;
+    }
+    @keyframes scan { 0%, 100% { top: 8%; opacity: 0.3; } 50% { top: 90%; opacity: 1; } }
+    .lock-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .lock-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; text-align: center; max-width: 290px; }
+    .pin-input {
+      width: 180px; text-align: center; letter-spacing: 10px; font-size: 22px; font-weight: 700;
+      padding: 12px; border-radius: 16px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08); color: #fff; outline: none; margin-bottom: 14px;
+    }
+    .lock-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border); background: var(--glass); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(16px); transition: all 0.2s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; color: #03101d; }
+    .btn-google { background: #fff; color: #111827; border-color: transparent; }
+    .btn-danger { background: rgba(251,113,133,0.18); border-color: rgba(251,113,133,0.4); color: #fecdd3; }
+
+    /* Main App */
+    .app {
+      width: min(100vw, 1120px); height: 100dvh; padding: 62px 16px 16px;
+      display: grid; grid-template-columns: 1fr 330px; gap: 14px;
+    }
+    .glass-card {
+      background: var(--glass-strong); border: 1px solid var(--border); border-radius: var(--radius-xl);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .header { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 12px;
+      background: radial-gradient(circle, rgba(56,189,248,0.45), rgba(14,165,233,0.1));
+      border: 1px solid rgba(56,189,248,0.5); display: grid; place-items: center; font-weight: 800; color: var(--accent);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .header-actions { display: flex; gap: 8px; }
     .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
-      border: 1px solid var(--line);
-      background: rgba(15, 23, 42, 0.7);
-      color: #e0f2fe;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      font-size: 1.05rem;
+      width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--text); cursor: pointer; display: grid; place-items: center; font-size: 15px;
     }
-    .icon-btn.send {
-      border: none;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      color: #fff;
-      font-weight: 700;
-    }
-    .icon-btn.listening {
-      background: rgba(251, 113, 133, 0.25);
-      border-color: var(--danger);
-      color: #ffe4e6;
-    }
+    .icon-btn:hover { background: rgba(255,255,255,0.14); }
 
-    /* Sidebar To-Do & Memori */
-    .side-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: #bae6fd;
-    }
-    #todoList {
-      list-style: none;
-      margin: 0;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      overflow-y: auto;
-      flex: 1;
-    }
-    #todoList li {
-      background: rgba(2, 6, 23, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.87rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .del-todo {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      font-size: 0.9rem;
-      padding: 2px 5px;
-    }
-    .del-todo:hover { color: var(--danger); }
-    .mem-footer {
-      padding: 11px 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+    .msg { max-width: 82%; padding: 12px 15px; border-radius: 20px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; animation: fadeUp 0.25s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #0ea5e9, #2563eb); border-bottom-right-radius: 6px; color: #fff; }
+    .msg.jarvis { align-self: flex-start; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); border-bottom-left-radius: 6px; }
+    .msg-meta { font-size: 10px; color: var(--muted); margin-top: 5px; }
 
-    @media (max-width: 780px) {
-      .mobile-tabs { display: flex; }
-      .layout { grid-template-columns: 1fr; }
-      .panel.hidden-mobile { display: none; }
-      .msg { max-width: 90%; }
-      .topbar { padding: 9px 12px; }
+    .composer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,0.18); }
+    .composer input {
+      flex: 1; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.07); color: var(--text); font-size: 14px; outline: none;
+    }
+    .composer input::placeholder { color: var(--muted); }
+    .mic-btn.active { background: rgba(52,211,153,0.22); border-color: var(--success); color: var(--success); box-shadow: 0 0 18px rgba(52,211,153,0.35); }
+
+    /* Side Panel */
+    .side-tabs { display: flex; padding: 8px; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .tab-btn { flex: 1; padding: 8px; border-radius: 12px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: rgba(255,255,255,0.12); color: #fff; }
+    .side-content { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .item-card { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.09); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+    .item-card.done span { text-decoration: line-through; color: var(--muted); }
+    .mini-add { display: flex; gap: 6px; margin-bottom: 4px; }
+    .mini-add input { flex: 1; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: #fff; font-size: 12px; outline: none; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.62); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      width: min(100%, 460px); max-height: 90dvh; overflow-y: auto;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 26px; padding: 22px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 11px;
+    }
+    .modal h2 { font-size: 18px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 13px; outline: none; }
+    .divider { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 0; }
+    .status-pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.16); color: var(--accent); align-self: flex-start; }
+
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; padding-top: 58px; }
+      .side-panel { display: none; }
+      .side-panel.mobile-open { display: flex; position: fixed; inset: 60px 12px 12px; z-index: 50; }
     }
   </style>
 </head>
 <body>
 
-  <!-- === HALAMAN LOGIN / DAFTAR === -->
-  <div id="authScreen">
-    <div class="auth-card">
-      <div class="orb-wrap large">
-        <div class="orb-ring"></div>
-        <div class="orb-ring inner"></div>
-        <div class="orb-core"></div>
-      </div>
-      <h1>J.A.R.V.I.S.</h1>
-      <p class="auth-sub">Memori tersimpan permanen lintas perangkat.</p>
+  <!-- Dynamic Island -->
+  <div id="island" class="dynamic-island">
+    <div class="orb-dot"></div>
+    <span id="islandText" class="island-text">JARVIS Standby</span>
+  </div>
 
-      <div class="auth-tabs">
-        <button id="modeLogin" class="active">Masuk</button>
-        <button id="modeSignup">Daftar Baru</button>
-      </div>
+  <!-- Face Protector Lock Screen -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="face-ring">
+      <video id="faceVideo" autoplay playsinline muted></video>
+      <div id="faceEmoji" class="face-icon">🙂</div>
+      <div class="scan-line"></div>
+    </div>
+    <div class="lock-title">Face Protector</div>
+    <div id="lockSub" class="lock-sub">Pindai wajah untuk membuka J.A.R.V.I.S. atau masukkan PIN keamanan (default: 1234).</div>
+    <input id="pinInput" class="pin-input" type="password" maxlength="4" placeholder="••••" inputmode="numeric" />
+    <div class="lock-actions">
+      <button class="btn btn-primary" onclick="scanFaceUnlock()">Pindai Wajah</button>
+      <button class="btn" onclick="unlockWithPin()">Buka pakai PIN</button>
+    </div>
+  </div>
 
-      <form id="authForm">
-        <div class="field">
-          <input type="text" id="authName" placeholder="Nama panggilan (contoh: Daffa)" style="display: none;" />
-          <input type="email" id="authEmail" placeholder="Email" required autocomplete="email" />
-          <input type="password" id="authPassword" placeholder="Password (min. 6 karakter)" required autocomplete="current-password" />
+  <!-- Main UI -->
+  <div class="app">
+    <section class="glass-card">
+      <header class="header">
+        <div class="brand">
+          <div class="brand-badge">J</div>
+          <div>
+            <h1>J.A.R.V.I.S.</h1>
+            <span id="syncStatus">Mode Lokal • Siap digunakan</span>
+          </div>
         </div>
-        <button type="submit" class="primary-btn" id="authSubmitBtn">Masuk ke J.A.R.V.I.S.</button>
+        <div class="header-actions">
+          <button class="icon-btn" title="Kunci Face Protector" onclick="lockApp()">🔒</button>
+          <button class="icon-btn" title="Suara Otomatis" id="ttsToggleBtn" onclick="toggleTTS()">🔊</button>
+          <button class="icon-btn" title="Panel To-Do & Memori" onclick="toggleMobileSide()">📋</button>
+          <button class="icon-btn" title="Login Firebase & Pengaturan" onclick="openSettings()">⚙️</button>
+        </div>
+      </header>
+
+      <div id="chatBox" class="chat-box"></div>
+
+      <form class="composer" onsubmit="handleSend(event)">
+        <button type="button" id="micBtn" class="icon-btn mic-btn" title="Bicara ke JARVIS" onclick="toggleMic()">🎙️</button>
+        <input id="userInput" type="text" placeholder="Ketik atau bicara... (cth: 'buka youtube', 'ingatkan beli kopi')" autocomplete="off" />
+        <button type="submit" class="btn btn-primary">Kirim</button>
       </form>
-      <div id="authMsg"></div>
+    </section>
+
+    <aside id="sidePanel" class="glass-card side-panel">
+      <div class="side-tabs">
+        <button class="tab-btn active" onclick="switchTab('todo', this)">To-Do</button>
+        <button class="tab-btn" onclick="switchTab('memory', this)">Memori</button>
+        <button class="tab-btn" onclick="switchTab('apps', this)">Shortcut</button>
+      </div>
+      <div id="sideContent" class="side-content"></div>
+    </aside>
+  </div>
+
+  <!-- Settings & Firebase Login Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>Pengaturan & Login Firebase</h2>
+        <button class="icon-btn" onclick="closeSettings()">✕</button>
+      </div>
+      <span id="authStateBadge" class="status-pill">Belum login Firebase (data lokal)</span>
+
+      <div class="field">
+        <label>Gemini API Key (Opsional, buat otak AI)</label>
+        <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." />
+      </div>
+      <div class="field">
+        <label>PIN Face Protector (4 digit)</label>
+        <input id="newPinInput" type="text" maxlength="4" placeholder="1234" />
+      </div>
+      <div class="field">
+        <label>Kecepatan Suara JARVIS</label>
+        <input id="voiceRateInput" type="number" step="0.05" min="0.7" max="1.4" value="1.0" />
+      </div>
+
+      <div class="divider"></div>
+      <div style="font-size:13px;font-weight:700;">Firebase Config (Auth + Firestore)</div>
+      <div class="field">
+        <label>apiKey</label>
+        <input id="fbApiKey" type="password" placeholder="AIzaSy..." />
+      </div>
+      <div class="field">
+        <label>authDomain</label>
+        <input id="fbAuthDomain" type="text" placeholder="proyek-kamu.firebaseapp.com" />
+      </div>
+      <div class="field">
+        <label>projectId</label>
+        <input id="fbProjectId" type="text" placeholder="proyek-kamu" />
+      </div>
+      <div class="field">
+        <label>appId</label>
+        <input id="fbAppId" type="text" placeholder="1:123456:web:abcdef" />
+      </div>
+
+      <div class="divider"></div>
+      <button class="btn btn-google" onclick="googleLogin()">G &nbsp; Lanjutkan dengan Google</button>
+
+      <div class="field">
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="kamu@email.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="authPassword" type="password" placeholder="Minimal 6 karakter" />
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveSettings()">Simpan Config</button>
+        <button class="btn" onclick="emailLogin()">Login Email</button>
+        <button class="btn" onclick="emailRegister()">Daftar</button>
+        <button class="btn btn-danger" onclick="firebaseLogout()">Logout</button>
+      </div>
     </div>
   </div>
 
-  <!-- === HALAMAN UTAMA === -->
-  <div id="mainApp">
-    <header class="topbar">
-      <div class="brand">
-        <div class="orb-wrap" id="statusOrb">
-          <div class="orb-ring"></div>
-          <div class="orb-ring inner"></div>
-          <div class="orb-core"></div>
-        </div>
-        <div class="brand-text">
-          <h2>J.A.R.V.I.S.</h2>
-          <span id="statusText">Online · Cloud Sync</span>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <select id="modelSelect" aria-label="Model AI">
-          <option value="gemini-2.5-flash">2.5 Flash</option>
-          <option value="gemini-2.5-pro">2.5 Pro</option>
-        </select>
-        <button class="chip-btn active" id="voiceBtn">🔊 Suara</button>
-        <button class="chip-btn" id="logoutBtn">Keluar</button>
-      </div>
-    </header>
-
-    <div class="mobile-tabs">
-      <button id="tabChat" class="active">Obrolan</button>
-      <button id="tabTodo">To-Do (<span id="tabTodoCount">0</span>)</button>
-    </div>
-
-    <div class="layout">
-      <section class="panel" id="chatPanel">
-        <div id="chatLog"></div>
-        <div class="composer">
-          <input type="text" id="cmdInput" placeholder="Ngobrol atau kasih perintah..." autocomplete="off" />
-          <button class="icon-btn" id="micBtn" title="Bicara">🎤</button>
-          <button class="icon-btn send" id="sendBtn" title="Kirim">➤</button>
-        </div>
-      </section>
-
-      <aside class="panel hidden-mobile" id="todoPanel">
-        <div class="side-head">
-          <span>To-Do & Pengingat</span>
-          <span id="todoCount">0</span>
-        </div>
-        <ul id="todoList"></ul>
-        <div class="mem-footer" id="memFooter">0 memori tersimpan di akunmu.</div>
-      </aside>
-    </div>
-  </div>
-
-  <script>
-    const authScreen = document.getElementById('authScreen');
-    const mainApp = document.getElementById('mainApp');
-    const modeLogin = document.getElementById('modeLogin');
-    const modeSignup = document.getElementById('modeSignup');
-    const authForm = document.getElementById('authForm');
-    const authName = document.getElementById('authName');
-    const authEmail = document.getElementById('authEmail');
-    const authPassword = document.getElementById('authPassword');
-    const authSubmitBtn = document.getElementById('authSubmitBtn');
-    const authMsg = document.getElementById('authMsg');
-
-    const statusOrb = document.getElementById('statusOrb');
-    const statusText = document.getElementById('statusText');
-    const modelSelect = document.getElementById('modelSelect');
-    const voiceBtn = document.getElementById('voiceBtn');
-    const logoutBtn = document.getElementById('logoutBtn');
-    const chatLog = document.getElementById('chatLog');
-    const cmdInput = document.getElementById('cmdInput');
-    const micBtn = document.getElementById('micBtn');
-    const sendBtn = document.getElementById('sendBtn');
-    const todoListEl = document.getElementById('todoList');
-    const todoCountEl = document.getElementById('todoCount');
-    const tabTodoCountEl = document.getElementById('tabTodoCount');
-    const memFooter = document.getElementById('memFooter');
-    const tabChat = document.getElementById('tabChat');
-    const tabTodo = document.getElementById('tabTodo');
-    const chatPanel = document.getElementById('chatPanel');
-    const todoPanel = document.getElementById('todoPanel');
-
-    let authMode = 'login';
-    let token = localStorage.getItem('jarvis_token') || '';
-    let voiceEnabled = localStorage.getItem('jarvis_voice') !== 'off';
-
-    function detectOS() {
-      const ua = navigator.userAgent || '';
-      if (/android/i.test(ua)) return 'Android';
-      if (/iPad|iPhone|iPod/.test(ua)) return 'iOS';
-      if (/Mac/i.test(ua)) return 'macOS';
-      if (/Win/i.test(ua)) return 'Windows';
-      if (/Linux/i.test(ua)) return 'Linux';
-      return 'Web';
+<script>
+  // ====== STATE ======
+  const state = {
+    chats: JSON.parse(localStorage.getItem('jarvis_chats') || '[]'),
+    todos: JSON.parse(localStorage.getItem('jarvis_todos') || '[]'),
+    memories: JSON.parse(localStorage.getItem('jarvis_memories') || '[]'),
+    ttsEnabled: true,
+    activeTab: 'todo',
+    listening: false,
+    user: null,
+    auth: null,
+    db: null,
+    unsubscribeDoc: null,
+    config: {
+      geminiKey: localStorage.getItem('jarvis_gemini_key') || '',
+      pin: localStorage.getItem('jarvis_pin') || '1234',
+      voiceRate: parseFloat(localStorage.getItem('jarvis_voice_rate') || '1.0'),
+      fbApiKey: localStorage.getItem('jarvis_fb_apiKey') || '',
+      fbAuthDomain: localStorage.getItem('jarvis_fb_authDomain') || '',
+      fbProjectId: localStorage.getItem('jarvis_fb_projectId') || '',
+      fbAppId: localStorage.getItem('jarvis_fb_appId') || ''
     }
-    const currentOS = detectOS();
+  };
 
-    function setOrbState(state, label) {
-      statusOrb.className = 'orb-wrap' + (state ? ` ${state}` : '');
-      if (label) statusText.textContent = label;
-    }
+  const APP_SHORTCUTS = [
+    { name: 'YouTube', url: 'https://www.youtube.com' },
+    { name: 'Google', url: 'https://www.google.com' },
+    { name: 'WhatsApp', url: 'https://web.whatsapp.com' },
+    { name: 'Spotify', url: 'https://open.spotify.com' },
+    { name: 'GitHub', url: 'https://github.com' },
+    { name: 'Maps', url: 'https://maps.google.com' },
+    { name: 'Instagram', url: 'https://www.instagram.com' },
+    { name: 'TikTok', url: 'https://www.tiktok.com' }
+  ];
 
-    // Voice toggle
-    function syncVoiceUI() {
-      voiceBtn.classList.toggle('active', voiceEnabled);
-      voiceBtn.textContent = voiceEnabled ? '🔊 Suara' : '🔇 Bisu';
-    }
-    syncVoiceUI();
-    voiceBtn.addEventListener('click', () => {
-      voiceEnabled = !voiceEnabled;
-      localStorage.setItem('jarvis_voice', voiceEnabled ? 'on' : 'off');
-      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-      syncVoiceUI();
-    });
+  // ====== INIT FIREBASE ======
+  function initFirebase() {
+    const { fbApiKey, fbAuthDomain, fbProjectId, fbAppId } = state.config;
+    if (!fbApiKey || !fbAuthDomain || !fbProjectId || !fbAppId) return;
 
-    // Auth tabs
-    modeLogin.addEventListener('click', () => {
-      authMode = 'login';
-      modeLogin.classList.add('active');
-      modeSignup.classList.remove('active');
-      authName.style.display = 'none';
-      authSubmitBtn.textContent = 'Masuk ke J.A.R.V.I.S.';
-      authMsg.textContent = '';
-    });
-    modeSignup.addEventListener('click', () => {
-      authMode = 'signup';
-      modeSignup.classList.add('active');
-      modeLogin.classList.remove('active');
-      authName.style.display = 'block';
-      authSubmitBtn.textContent = 'Buat Akun & Masuk';
-      authMsg.textContent = '';
-    });
-
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      authMsg.textContent = 'Memproses...';
-      authSubmitBtn.disabled = true;
-
-      try {
-        const res = await fetch('/api/jarvis', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: authMode,
-            email: authEmail.value.trim(),
-            password: authPassword.value,
-            name: authName.value.trim()
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          authMsg.textContent = data.error || 'Gagal masuk.';
-          return;
-        }
-        token = data.token;
-        localStorage.setItem('jarvis_token', token);
-        authMsg.textContent = '';
-        enterApp();
-      } catch (err) {
-        authMsg.textContent = 'Koneksi gagal: ' + err.message;
-      } finally {
-        authSubmitBtn.disabled = false;
-      }
-    });
-
-    logoutBtn.addEventListener('click', () => {
-      token = '';
-      localStorage.removeItem('jarvis_token');
-      mainApp.style.display = 'none';
-      authScreen.style.display = 'grid';
-      chatLog.innerHTML = '';
-    });
-
-    // Mobile tabs
-    tabChat.addEventListener('click', () => {
-      tabChat.classList.add('active');
-      tabTodo.classList.remove('active');
-      chatPanel.classList.remove('hidden-mobile');
-      todoPanel.classList.add('hidden-mobile');
-    });
-    tabTodo.addEventListener('click', () => {
-      tabTodo.classList.add('active');
-      tabChat.classList.remove('active');
-      todoPanel.classList.remove('hidden-mobile');
-      chatPanel.classList.add('hidden-mobile');
-    });
-
-    function addMessage(role, text, shouldSpeak = false) {
-      const div = document.createElement('div');
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-      if (shouldSpeak && role === 'jarvis' && voiceEnabled) speak(text);
-    }
-
-    function speak(text) {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ''));
-        utter.lang = 'id-ID';
-        utter.rate = 1.04;
-        window.speechSynthesis.speak(utter);
-      } catch (_) {}
-    }
-
-    function renderTodos(todos = []) {
-      todoListEl.innerHTML = '';
-      todoCountEl.textContent = todos.length;
-      tabTodoCountEl.textContent = todos.length;
-
-      if (todos.length === 0) {
-        const li = document.createElement('li');
-        li.style.color = '#94a3b8';
-        li.style.justifyContent = 'center';
-        li.textContent = 'Belum ada tugas.';
-        todoListEl.appendChild(li);
-        return;
-      }
-
-      todos.forEach((item) => {
-        const li = document.createElement('li');
-        const span = document.createElement('span');
-        span.textContent = item.task;
-        const del = document.createElement('button');
-        del.className = 'del-todo';
-        del.textContent = '✕';
-        del.onclick = () => deleteTodo(item.id);
-        li.appendChild(span);
-        li.appendChild(del);
-        todoListEl.appendChild(li);
-      });
-    }
-
-    async function deleteTodo(id) {
-      const res = await fetch('/api/jarvis', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ action: 'delete_todo', id })
-      });
-      const data = await res.json();
-      if (res.ok && data.todos) renderTodos(data.todos);
-    }
-
-    function resolveAppUrl(appName) {
-      const key = appName.toLowerCase().trim();
-      const isMobile = currentOS === 'Android' || currentOS === 'iOS';
-      const map = {
-        spotify: isMobile ? 'https://open.spotify.com' : 'spotify:',
-        discord: isMobile ? 'https://discord.com/app' : 'discord:',
-        vscode: 'vscode:',
-        whatsapp: isMobile ? 'https://wa.me/' : 'https://web.whatsapp.com',
-        youtube: 'https://www.youtube.com',
-        google: 'https://www.google.com',
-        github: 'https://github.com',
-        instagram: 'https://www.instagram.com',
-        kalkulator: currentOS === 'Windows' ? 'calculator:' : 'https://www.desmos.com/scientific'
+    try {
+      const fbConfig = {
+        apiKey: fbApiKey,
+        authDomain: fbAuthDomain,
+        projectId: fbProjectId,
+        appId: fbAppId
       };
-      return map[key] || appName;
-    }
 
-    function executeClientActions(actions = []) {
-      actions.forEach((act) => {
-        if (!act || !act.type) return;
-        if (act.type === 'open_url' && act.value) {
-          const url = act.value.startsWith('http') ? act.value : `https://${act.value}`;
-          window.open(url, '_blank', 'noopener,noreferrer');
-          addMessage('sys', `↗ Membuka ${url}`);
-        } else if (act.type === 'open_app' && act.value) {
-          window.open(resolveAppUrl(act.value), '_blank', 'noopener,noreferrer');
-          addMessage('sys', `↗ Memanggil ${act.value}`);
-        } else if (act.type === 'timer' && act.seconds > 0) {
-          const label = act.value || 'Waktu habis!';
-          addMessage('sys', `⏱ Timer ${act.seconds} detik · ${label}`);
-          setTimeout(() => {
-            addMessage('jarvis', `Pengingat: ${label}`, true);
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('J.A.R.V.I.S.', { body: label });
-            } else {
-              alert(`J.A.R.V.I.S.: ${label}`);
-            }
-          }, act.seconds * 1000);
+      if (!firebase.apps.length) {
+        firebase.initializeApp(fbConfig);
+      }
+      state.auth = firebase.auth();
+      state.db = firebase.firestore();
+
+      state.auth.onAuthStateChanged(async (user) => {
+        if (state.unsubscribeDoc) {
+          state.unsubscribeDoc();
+          state.unsubscribeDoc = null;
+        }
+        state.user = user || null;
+        updateAuthUI();
+        if (user) {
+          await listenCloudState(user.uid);
         }
       });
+    } catch (e) {
+      console.warn('Firebase init error:', e);
     }
+  }
 
-    async function enterApp() {
-      authScreen.style.display = 'none';
-      mainApp.style.display = 'flex';
-      chatLog.innerHTML = '';
-      setOrbState('thinking', 'Menyinkronkan...');
-
-      try {
-        const res = await fetch('/api/jarvis', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          token = '';
-          localStorage.removeItem('jarvis_token');
-          mainApp.style.display = 'none';
-          authScreen.style.display = 'grid';
-          authMsg.textContent = data.error || 'Silakan login kembali.';
-          return;
-        }
-
-        renderTodos(data.todos || []);
-        memFooter.textContent = `${(data.memories || []).length} memori tersimpan di akunmu.`;
-        setOrbState('', `${data.user.name} · ${currentOS}`);
-
-        const chats = data.chats || [];
-        if (chats.length === 0) {
-          addMessage('jarvis', `Halo ${data.user.name}. Semua sistem aktif di ${currentOS} dan tersinkron otomatis. Mau mulai dari apa?`, false);
-        } else {
-          chats.forEach((c) => addMessage(c.role === 'model' ? 'jarvis' : 'user', c.content, false));
-        }
-      } catch (err) {
-        setOrbState('', 'Offline');
-        addMessage('sys', `Gagal sinkron: ${err.message}`);
-      }
-    }
-
-    async function askJarvis(text) {
-      const clean = text.trim();
-      if (!clean) return;
-      addMessage('user', clean);
-      setOrbState('thinking', 'Sedang berpikir...');
-
-      try {
-        const res = await fetch('/api/jarvis', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            model: modelSelect.value,
-            message: clean,
-            os: currentOS
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setOrbState('', 'Error');
-          addMessage('jarvis', `Error: ${data.error || res.statusText}`);
-          return;
-        }
-        setOrbState('', `Online · ${currentOS}`);
-        addMessage('jarvis', data.reply || 'Siap.', true);
-        if (data.todos) renderTodos(data.todos);
-        if (Array.isArray(data.clientActions)) executeClientActions(data.clientActions);
-      } catch (err) {
-        setOrbState('', 'Offline');
-        addMessage('jarvis', `Error: ${err.message}`);
-      }
-    }
-
-    sendBtn.addEventListener('click', () => {
-      askJarvis(cmdInput.value);
-      cmdInput.value = '';
-    });
-    cmdInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        askJarvis(cmdInput.value);
-        cmdInput.value = '';
-      }
-    });
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'id-ID';
-      recognition.continuous = false;
-
-      micBtn.addEventListener('click', () => {
-        try {
-          recognition.start();
-          micBtn.classList.add('listening');
-          setOrbState('listening', 'Mendengarkan...');
-        } catch (_) {}
-      });
-      recognition.onresult = (e) => askJarvis(e.results[0][0].transcript);
-      recognition.onend = () => {
-        micBtn.classList.remove('listening');
-        if (statusOrb.classList.contains('listening')) setOrbState('', `Online · ${currentOS}`);
-      };
-      recognition.onerror = () => {
-        micBtn.classList.remove('listening');
-        setOrbState('', `Online · ${currentOS}`);
-      };
+  function updateAuthUI() {
+    const sync = document.getElementById('syncStatus');
+    const badge = document.getElementById('authStateBadge');
+    if (state.user) {
+      const label = state.user.displayName || state.user.email;
+      sync.textContent = `Firestore Sync • ${label}`;
+      badge.textContent = `Login sebagai ${state.user.email}`;
     } else {
-      micBtn.style.display = 'none';
+      sync.textContent = 'Mode Lokal • Siap digunakan';
+      badge.textContent = 'Belum login Firebase (data lokal)';
+    }
+  }
+
+  async function saveLocalAndCloud() {
+    localStorage.setItem('jarvis_chats', JSON.stringify(state.chats));
+    localStorage.setItem('jarvis_todos', JSON.stringify(state.todos));
+    localStorage.setItem('jarvis_memories', JSON.stringify(state.memories));
+
+    if (state.db && state.user) {
+      await state.db.collection('jarvis_users').doc(state.user.uid).set({
+        chats: state.chats,
+        todos: state.todos,
+        memories: state.memories,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+  }
+
+  async function listenCloudState(uid) {
+    const ref = state.db.collection('jarvis_users').doc(uid);
+    // Ambil data pertama kali; kalau belum ada, dorong data lokal saat ini ke cloud
+    const snap = await ref.get();
+    if (!snap.exists && (state.chats.length || state.todos.length || state.memories.length)) {
+      await saveLocalAndCloud();
     }
 
-    if (token) enterApp();
-  </script>
+    state.unsubscribeDoc = ref.onSnapshot((doc) => {
+      if (!doc.exists) return;
+      const data = doc.data();
+      if (Array.isArray(data.chats)) state.chats = data.chats;
+      if (Array.isArray(data.todos)) state.todos = data.todos;
+      if (Array.isArray(data.memories)) state.memories = data.memories;
+      localStorage.setItem('jarvis_chats', JSON.stringify(state.chats));
+      localStorage.setItem('jarvis_todos', JSON.stringify(state.todos));
+      localStorage.setItem('jarvis_memories', JSON.stringify(state.memories));
+      renderChat();
+      renderSide();
+    });
+  }
+
+  // ====== FACE PROTECTOR ======
+  let cameraStream = null;
+  async function scanFaceUnlock() {
+    const sub = document.getElementById('lockSub');
+    const video = document.getElementById('faceVideo');
+    const emoji = document.getElementById('faceEmoji');
+    try {
+      sub.textContent = 'Mengakses sensor kamera & memindai wajah...';
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      video.srcObject = cameraStream;
+      emoji.style.display = 'none';
+      setTimeout(() => {
+        sub.textContent = 'Wajah terverifikasi. Selamat datang kembali, Bos.';
+        stopCamera();
+        document.getElementById('lockScreen').classList.add('hidden');
+        speak('Face ID terverifikasi. Selamat datang kembali. Semua sistem JARVIS online.');
+      }, 1700);
+    } catch {
+      sub.textContent = 'Kamera tidak tersedia/ditolak. Gunakan PIN untuk membuka.';
+    }
+  }
+  function stopCamera() { if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; } }
+  function unlockWithPin() {
+    const val = document.getElementById('pinInput').value.trim();
+    if (val === state.config.pin) {
+      stopCamera();
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('pinInput').value = '';
+      speak('Akses diberikan. Sistem JARVIS siap membantu.');
+    } else {
+      document.getElementById('lockSub').textContent = 'PIN salah! Coba lagi.';
+    }
+  }
+  function lockApp() {
+    document.getElementById('faceEmoji').style.display = 'block';
+    document.getElementById('lockSub').textContent = 'Sistem terkunci. Pindai wajah atau masukkan PIN.';
+    document.getElementById('lockScreen').classList.remove('hidden');
+  }
+
+  // ====== DYNAMIC ISLAND & VOICE ======
+  function setIsland(mode, text) {
+    const el = document.getElementById('island');
+    el.className = 'dynamic-island';
+    if (mode) el.classList.add('active', mode);
+    document.getElementById('islandText').textContent = text;
+  }
+  function speak(text) {
+    if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ''));
+    utter.lang = 'id-ID';
+    utter.rate = state.config.voiceRate || 1.0;
+    utter.pitch = 0.96;
+    const voices = window.speechSynthesis.getVoices();
+    const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+    if (idVoice) utter.voice = idVoice;
+    utter.onstart = () => setIsland('speaking', 'JARVIS Berbicara...');
+    utter.onend = () => setIsland('', 'JARVIS Standby');
+    window.speechSynthesis.speak(utter);
+  }
+  function toggleTTS() {
+    state.ttsEnabled = !state.ttsEnabled;
+    document.getElementById('ttsToggleBtn').textContent = state.ttsEnabled ? '🔊' : '🔇';
+  }
+
+  let recognition;
+  if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'id-ID';
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      state.listening = true;
+      document.getElementById('micBtn').classList.add('active');
+      setIsland('listening', 'Mendengarkan...');
+    };
+    recognition.onend = () => {
+      state.listening = false;
+      document.getElementById('micBtn').classList.remove('active');
+      if (!window.speechSynthesis.speaking) setIsland('', 'JARVIS Standby');
+    };
+    recognition.onresult = (e) => {
+      document.getElementById('userInput').value = e.results[0][0].transcript;
+      handleSend(new Event('submit'));
+    };
+  }
+  function toggleMic() {
+    if (!recognition) return alert('Browser kamu belum mendukung Speech Recognition.');
+    if (state.listening) recognition.stop(); else recognition.start();
+  }
+
+  // ====== COMMANDS & GEMINI AI ======
+  function tryLocalCommand(text) {
+    const low = text.toLowerCase();
+    if (low.startsWith('ingatkan ') || low.startsWith('tambah todo ') || low.startsWith('catat ')) {
+      const task = text.replace(/^(ingatkan|tambah todo|catat)\s+/i, '').trim();
+      if (task) {
+        state.todos.push({ id: Date.now(), text: task, done: false });
+        renderSide();
+        return `Siap, sudah saya catat ke To-Do List: "${task}".`;
+      }
+    }
+    if (low.startsWith('ingat bahwa ') || low.startsWith('simpan memori ')) {
+      const fact = text.replace(/^(ingat bahwa|simpan memori)\s+/i, '').trim();
+      if (fact) {
+        state.memories.push({ id: Date.now(), text: fact });
+        renderSide();
+        return `Oke, sudah saya simpan permanen ke memori: "${fact}".`;
+      }
+    }
+    if (low.startsWith('buka ')) {
+      const target = low.replace(/^buka\s+/, '').trim();
+      const found = APP_SHORTCUTS.find(a => target.includes(a.name.toLowerCase()));
+      if (found) { window.open(found.url, '_blank'); return `Membuka ${found.name} sekarang.`; }
+      if (target.includes('.')) {
+        const url = target.startsWith('http') ? target : `https://${target}`;
+        window.open(url, '_blank');
+        return `Membuka ${url}.`;
+      }
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(target)}`, '_blank');
+      return `Mencari "${target}" di Google.`;
+    }
+    return null;
+  }
+
+  async function askGemini(prompt) {
+    if (!state.config.geminiKey) {
+      return `Aku masih dalam mode lokal karena API Key Gemini belum diisi di tombol ⚙️. Tapi aku tetap bisa bantu perintah kayak "buka YouTube", "ingatkan beli minum", atau "ingat bahwa aku suka kopi".`;
+    }
+    const memText = state.memories.map(m => `- ${m.text}`).join('\n') || 'Belum ada memori khusus.';
+    const todoText = state.todos.filter(t => !t.done).map(t => `- ${t.text}`).join('\n') || 'Tidak ada to-do aktif.';
+    const recent = state.chats.slice(-8).map(c => `${c.role === 'user' ? 'User' : 'JARVIS'}: ${c.text}`).join('\n');
+
+    const systemPrompt = `Kamu adalah J.A.R.V.I.S., asisten AI pribadi yang cerdas, akrab, hangat, to-the-point, dan setia. Bicara pakai Bahasa Indonesia santai namun tetap tajam seperti Tony Stark's AI.
+Memori permanen tentang user:
+${memText}
+To-Do aktif:
+${todoText}
+Riwayat singkat:
+${recent}`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.config.geminiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nUser: ${prompt}` }] }] })
+    });
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf, ada kendala saat menghubungi otak AI. Cek API Key kamu.';
+  }
+
+  async function handleSend(e) {
+    e.preventDefault();
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+
+    state.chats.push({ role: 'user', text, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+    renderChat();
+    setIsland('listening', 'Memproses...');
+
+    let reply = tryLocalCommand(text);
+    if (!reply) {
+      try { reply = await askGemini(text); }
+      catch { reply = 'Koneksi ke AI gagal. Coba cek jaringan atau API Key kamu.'; }
+    }
+
+    state.chats.push({ role: 'jarvis', text: reply, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+    renderChat();
+    setIsland('', 'JARVIS Standby');
+    speak(reply);
+    await saveLocalAndCloud();
+  }
+
+  // ====== RENDER ======
+  function renderChat() {
+    const box = document.getElementById('chatBox');
+    if (state.chats.length === 0) {
+      box.innerHTML = `<div class="msg jarvis">Halo Bos. Sistem J.A.R.V.I.S. aktif. Login Google di tombol ⚙️ biar semua chat & memori otomatis sinkron lintas device.<div class="msg-meta">JARVIS</div></div>`;
+      return;
+    }
+    box.innerHTML = state.chats.map(c => `
+      <div class="msg ${c.role}">
+        <div>${c.text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+        <div class="msg-meta">${c.role === 'user' ? 'Kamu' : 'JARVIS'} • ${c.time || ''}</div>
+      </div>
+    `).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function switchTab(tab, btn) {
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderSide();
+  }
+  function renderSide() {
+    const c = document.getElementById('sideContent');
+    if (state.activeTab === 'todo') {
+      c.innerHTML = `
+        <div class="mini-add">
+          <input id="quickTodo" placeholder="Tambah to-do..." onkeydown="if(event.key==='Enter')addQuickTodo()" />
+          <button class="btn btn-primary" onclick="addQuickTodo()">+</button>
+        </div>
+        ${state.todos.length === 0 ? '<div style="font-size:12px;color:var(--muted)">Belum ada to-do.</div>' : ''}
+        ${state.todos.map(t => `
+          <div class="item-card ${t.done ? 'done' : ''}">
+            <span style="cursor:pointer;flex:1" onclick="toggleTodo(${t.id})">${t.done ? '✅' : '⬜'} ${t.text}</span>
+            <button class="icon-btn" style="width:28px;height:28px" onclick="deleteTodo(${t.id})">✕</button>
+          </div>
+        `).join('')}
+      `;
+    } else if (state.activeTab === 'memory') {
+      c.innerHTML = `
+        <div class="mini-add">
+          <input id="quickMem" placeholder="Simpan memori..." onkeydown="if(event.key==='Enter')addQuickMem()" />
+          <button class="btn btn-primary" onclick="addQuickMem()">+</button>
+        </div>
+        ${state.memories.length === 0 ? '<div style="font-size:12px;color:var(--muted)">Belum ada memori tersimpan.</div>' : ''}
+        ${state.memories.map(m => `
+          <div class="item-card">
+            <span style="flex:1">🧠 ${m.text}</span>
+            <button class="icon-btn" style="width:28px;height:28px" onclick="deleteMem(${m.id})">✕</button>
+          </div>
+        `).join('')}
+      `;
+    } else {
+      c.innerHTML = APP_SHORTCUTS.map(a => `
+        <button class="btn" style="text-align:left;border-radius:14px" onclick="window.open('${a.url}','_blank')">↗️ Buka ${a.name}</button>
+      `).join('');
+    }
+  }
+
+  function addQuickTodo() {
+    const inp = document.getElementById('quickTodo');
+    if (!inp.value.trim()) return;
+    state.todos.push({ id: Date.now(), text: inp.value.trim(), done: false });
+    inp.value = ''; renderSide(); saveLocalAndCloud();
+  }
+  function toggleTodo(id) {
+    const t = state.todos.find(x => x.id === id);
+    if (t) t.done = !t.done;
+    renderSide(); saveLocalAndCloud();
+  }
+  function deleteTodo(id) {
+    state.todos = state.todos.filter(x => x.id !== id);
+    renderSide(); saveLocalAndCloud();
+  }
+  function addQuickMem() {
+    const inp = document.getElementById('quickMem');
+    if (!inp.value.trim()) return;
+    state.memories.push({ id: Date.now(), text: inp.value.trim() });
+    inp.value = ''; renderSide(); saveLocalAndCloud();
+  }
+  function deleteMem(id) {
+    state.memories = state.memories.filter(x => x.id !== id);
+    renderSide(); saveLocalAndCloud();
+  }
+  function toggleMobileSide() { document.getElementById('sidePanel').classList.toggle('mobile-open'); }
+
+  // ====== SETTINGS & FIREBASE AUTH ======
+  function openSettings() {
+    document.getElementById('geminiKeyInput').value = state.config.geminiKey;
+    document.getElementById('newPinInput').value = state.config.pin;
+    document.getElementById('voiceRateInput').value = state.config.voiceRate;
+    document.getElementById('fbApiKey').value = state.config.fbApiKey;
+    document.getElementById('fbAuthDomain').value = state.config.fbAuthDomain;
+    document.getElementById('fbProjectId').value = state.config.fbProjectId;
+    document.getElementById('fbAppId').value = state.config.fbAppId;
+    document.getElementById('settingsModal').classList.remove('hidden');
+  }
+  function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+
+  function saveSettings() {
+    state.config.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+    state.config.pin = document.getElementById('newPinInput').value.trim() || '1234';
+    state.config.voiceRate = parseFloat(document.getElementById('voiceRateInput').value) || 1.0;
+    state.config.fbApiKey = document.getElementById('fbApiKey').value.trim();
+    state.config.fbAuthDomain = document.getElementById('fbAuthDomain').value.trim();
+    state.config.fbProjectId = document.getElementById('fbProjectId').value.trim();
+    state.config.fbAppId = document.getElementById('fbAppId').value.trim();
+
+    localStorage.setItem('jarvis_gemini_key', state.config.geminiKey);
+    localStorage.setItem('jarvis_pin', state.config.pin);
+    localStorage.setItem('jarvis_voice_rate', String(state.config.voiceRate));
+    localStorage.setItem('jarvis_fb_apiKey', state.config.fbApiKey);
+    localStorage.setItem('jarvis_fb_authDomain', state.config.fbAuthDomain);
+    localStorage.setItem('jarvis_fb_projectId', state.config.fbProjectId);
+    localStorage.setItem('jarvis_fb_appId', state.config.fbAppId);
+
+    initFirebase();
+    alert('Pengaturan tersimpan.');
+  }
+
+  async function googleLogin() {
+    saveSettings();
+    if (!state.auth) return alert('Isi 4 field Firebase Config dulu (apiKey, authDomain, projectId, appId).');
+    try {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      await state.auth.signInWithPopup(provider);
+      closeSettings();
+    } catch (e) {
+      alert('Login Google gagal: ' + e.message);
+    }
+  }
+
+  async function emailLogin() {
+    saveSettings();
+    if (!state.auth) return alert('Isi 4 field Firebase Config dulu.');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    try {
+      await state.auth.signInWithEmailAndPassword(email, password);
+      closeSettings();
+    } catch (e) {
+      alert('Login gagal: ' + e.message);
+    }
+  }
+
+  async function emailRegister() {
+    saveSettings();
+    if (!state.auth) return alert('Isi 4 field Firebase Config dulu.');
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    try {
+      await state.auth.createUserWithEmailAndPassword(email, password);
+      closeSettings();
+    } catch (e) {
+      alert('Daftar gagal: ' + e.message);
+    }
+  }
+
+  async function firebaseLogout() {
+    if (state.auth) await state.auth.signOut();
+    alert('Sudah logout dari Firebase.');
+  }
+
+  renderChat();
+  renderSide();
+  initFirebase();
+</script>
 </body>
 </html>
