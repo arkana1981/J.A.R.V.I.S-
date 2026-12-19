@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S." />
+  <link rel="manifest" href="/manifest.json" />
+  <title>J.A.R.V.I.S.</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(14, 22, 40, 0.92);
+      --cyan: #00f2ff;
+      --cyan-dim: rgba(0, 242, 255, 0.14);
+      --border: rgba(0, 242, 255, 0.24);
+      --text: #eaf6ff;
+      --muted: #8ea8c3;
+      --danger: #ff4f6d;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: radial-gradient(circle at top, #10203a, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 980px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 242, 255, 0.45);
+    }
+
+    .os-badge {
+      font-size: 0.7rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    .settings { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    input, select, button {
+      border-radius: 9px;
+      border: 1px solid rgba(0, 242, 255, 0.35);
+      background: #091120;
+      color: var(--text);
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      min-height: 40px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--cyan); }
+
+    button {
+      background: var(--cyan);
+      color: #06101c;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover { filter: brightness(0.92); }
+
+    button.ghost {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 242, 255, 0.35);
+      font-weight: 600;
+    }
+
+    #micBtn.listening {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse { 50% { opacity: 0.6; } }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle input { min-height: auto; width: 16px; height: 16px; }
+
+    .mobile-tabs { display: none; gap: 8px; flex-shrink: 0; }
+
+    .tab-btn {
+      flex: 1;
+      background: #0b1426;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #chatLog {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 4px;
+      margin-bottom: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      padding: 10px 13px;
+      border-radius: 12px;
+      max-width: 88%;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.94rem;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0, 242, 255, 0.3);
+    }
+
+    .jarvis {
+      align-self: flex-start;
+      background: #10243d;
+      border-left: 3px solid var(--cyan);
+    }
+
+    .sys {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: transparent;
+      padding: 2px 6px;
+      text-align: center;
+    }
+
+    .controls { display: flex; gap: 6px; flex-shrink: 0; }
+    #cmdInput { flex: 1; min-width: 0; font-size: 16px; }
+
+    .todo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+      color: var(--cyan);
+      font-size: 0.95rem;
+    }
+
+    #todoList {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    #todoList li {
+      background: #091120;
+      border: 1px solid rgba(0, 242, 255, 0.16);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.89rem;
+    }
+
+    .empty { color: var(--muted); font-size: 0.85rem; }
+
+    @media (max-width: 768px) {
+      .mobile-tabs { display: flex; }
+      .grid { grid-template-columns: 1fr; }
+      .card.hidden-mobile { display: none; }
+      #pinInput { width: 105px !important; }
+      .settings { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>J.A.R.V.I.S.</h1>
+        <span class="os-badge" id="osBadge">WEB</span>
+      </div>
+      <div class="settings">
+        <input type="password" id="pinInput" placeholder="PIN Akses" style="width: 115px;" autocomplete="off" />
+        <button id="savePinBtn" class="ghost">Sync</button>
+        <select id="modelSelect" aria-label="Pilih model">
+          <option value="gemini-2.5-flash">2.5 Flash</option>
+          <option value="gemini-2.5-pro">2.5 Pro</option>
+        </select>
+        <label class="toggle">
+          <input type="checkbox" id="voiceToggle" checked /> Suara
+        </label>
+      </div>
+    </header>
+
+    <div class="mobile-tabs">
+      <button class="tab-btn active" id="tabChat">Chat</button>
+      <button class="tab-btn" id="tabTodo">To-Do (<span id="tabTodoCount">0</span>)</button>
+    </div>
+
+    <div class="grid">
+      <section class="card" id="chatCard">
+        <div id="chatLog"></div>
+        <div class="controls">
+          <input type="text" id="cmdInput" placeholder="Ketik perintah atau ngobrol..." />
+          <button id="sendBtn">Kirim</button>
+          <button id="micBtn" class="ghost" title="Bicara">🎤</button>
+        </div>
+      </section>
+
+      <aside class="card hidden-mobile" id="todoCard">
+        <div class="todo-header">
+          <span>To-Do (Cloud Sync)</span>
+          <span id="todoCount">0</span>
+        </div>
+        <ul id="todoList"></ul>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const chatLog = document.getElementById('chatLog');
+    const cmdInput = document.getElementById('cmdInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const pinInput = document.getElementById('pinInput');
+    const savePinBtn = document.getElementById('savePinBtn');
+    const modelSelect = document.getElementById('modelSelect');
+    const voiceToggle = document.getElementById('voiceToggle');
+    const todoListEl = document.getElementById('todoList');
+    const todoCountEl = document.getElementById('todoCount');
+    const tabTodoCountEl = document.getElementById('tabTodoCount');
+    const tabChat = document.getElementById('tabChat');
+    const tabTodo = document.getElementById('tabTodo');
+    const chatCard = document.getElementById('chatCard');
+    const todoCard = document.getElementById('todoCard');
+    const osBadge = document.getElementById('osBadge');
+
+    function detectOS() {
+      const ua = navigator.userAgent || '';
+      if (/android/i.test(ua)) return 'Android';
+      if (/iPad|iPhone|iPod/.test(ua)) return 'iOS';
+      if (/Mac/i.test(ua)) return 'macOS';
+      if (/Win/i.test(ua)) return 'Windows';
+      if (/Linux/i.test(ua)) return 'Linux';
+      return 'Web';
+    }
+    const currentOS = detectOS();
+    osBadge.textContent = currentOS;
+
+    tabChat.addEventListener('click', () => {
+      tabChat.classList.add('active');
+      tabTodo.classList.remove('active');
+      chatCard.classList.remove('hidden-mobile');
+      todoCard.classList.add('hidden-mobile');
+    });
+    tabTodo.addEventListener('click', () => {
+      tabTodo.classList.add('active');
+      tabChat.classList.remove('active');
+      todoCard.classList.remove('hidden-mobile');
+      chatCard.classList.add('hidden-mobile');
+    });
+
+    let userPin = localStorage.getItem('jarvis_pin') || '';
+    pinInput.value = userPin;
+
+    function addMessage(role, text, shouldSpeak = false) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      if (shouldSpeak && role === 'jarvis' && voiceToggle.checked) speak(text);
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ''));
+        utter.lang = 'id-ID';
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function renderTodos(todos = []) {
+      todoListEl.innerHTML = '';
+      todoCountEl.textContent = todos.length;
+      tabTodoCountEl.textContent = todos.length;
+
+      if (todos.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'Belum ada tugas.';
+        todoListEl.appendChild(li);
+        return;
+      }
+
+      todos.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = `[#${item.id}] ${item.task}`;
+        todoListEl.appendChild(li);
+      });
+    }
+
+    function resolveAppUrl(appName) {
+      const key = appName.toLowerCase().trim();
+      const isMobile = currentOS === 'Android' || currentOS === 'iOS';
+      const map = {
+        spotify: isMobile ? 'https://open.spotify.com' : 'spotify:',
+        discord: isMobile ? 'https://discord.com/app' : 'discord:',
+        vscode: 'vscode:',
+        whatsapp: isMobile ? 'https://wa.me/' : 'https://web.whatsapp.com',
+        youtube: 'https://www.youtube.com',
+        google: 'https://www.google.com',
+        github: 'https://github.com',
+        instagram: 'https://www.instagram.com',
+        kalkulator: currentOS === 'Windows' ? 'calculator:' : 'https://www.desmos.com/scientific'
+      };
+      return map[key] || appName;
+    }
+
+    function executeClientActions(actions = []) {
+      actions.forEach((act) => {
+        if (!act || !act.type) return;
+        if (act.type === 'open_url' && act.value) {
+          const url = act.value.startsWith('http') ? act.value : `https://${act.value}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+          addMessage('sys', `↗ Membuka: ${url}`);
+        } else if (act.type === 'open_app' && act.value) {
+          window.open(resolveAppUrl(act.value), '_blank', 'noopener,noreferrer');
+          addMessage('sys', `↗ Memanggil: ${act.value}`);
+        } else if (act.type === 'timer' && act.seconds > 0) {
+          const label = act.value || 'Waktu habis!';
+          addMessage('sys', `⏱ Timer ${act.seconds} detik: ${label}`);
+          setTimeout(() => {
+            addMessage('jarvis', `Pengingat Bos! Waktunya: ${label}`, true);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('J.A.R.V.I.S. Reminder', { body: label });
+            } else {
+              alert(`J.A.R.V.I.S. Reminder: ${label}`);
+            }
+          }, act.seconds * 1000);
+        }
+      });
+    }
+
+    // Tarik semua memori chat & To-Do dari Supabase saat web dibuka
+    async function syncFromCloud() {
+      chatLog.innerHTML = '';
+      addMessage('sys', 'Menyinkronkan memori dari cloud...');
+
+      try {
+        const res = await fetch('/api/jarvis', {
+          method: 'GET',
+          headers: { 'x-jarvis-pin': userPin }
+        });
+        const data = await res.json();
+        chatLog.innerHTML = '';
+
+        if (!res.ok) {
+          addMessage('jarvis', `Belum bisa sinkron: ${data.error || res.statusText}. Cek PIN di atas lalu klik Sync.`);
+          return;
+        }
+
+        renderTodos(data.todos || []);
+        const chats = data.chats || [];
+        if (chats.length === 0) {
+          addMessage('jarvis', `Cloud terhubung di ${currentOS}. Belum ada riwayat obrolan, mulai aja!`, false);
+        } else {
+          chats.forEach((c) => addMessage(c.role === 'model' ? 'jarvis' : 'user', c.content, false));
+          addMessage('sys', `✓ Sinkron (${chats.length} pesan terakhir & ${(data.memories || []).length} memori jangka panjang).`);
+        }
+      } catch (err) {
+        chatLog.innerHTML = '';
+        addMessage('jarvis', `Error sinkron: ${err.message}`);
+      }
+    }
+
+    savePinBtn.addEventListener('click', () => {
+      userPin = pinInput.value.trim();
+      localStorage.setItem('jarvis_pin', userPin);
+      syncFromCloud();
+    });
+
+    async function askJarvis(userText) {
+      const clean = userText.trim();
+      if (!clean) return;
+      addMessage('user', clean);
+
+      const thinkingEl = document.createElement('div');
+      thinkingEl.className = 'msg sys';
+      thinkingEl.textContent = 'JARVIS sedang berpikir...';
+      chatLog.appendChild(thinkingEl);
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      try {
+        const res = await fetch('/api/jarvis', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pin: userPin,
+            model: modelSelect.value,
+            message: clean,
+            os: currentOS
+          })
+        });
+
+        const data = await res.json();
+        thinkingEl.remove();
+
+        if (!res.ok) {
+          addMessage('jarvis', `Error: ${data.error || res.statusText}`);
+          return;
+        }
+
+        addMessage('jarvis', data.reply || 'Siap, Bos.', true);
+        if (data.todos) renderTodos(data.todos);
+        if (Array.isArray(data.clientActions)) executeClientActions(data.clientActions);
+      } catch (err) {
+        thinkingEl.remove();
+        addMessage('jarvis', `Error: ${err.message}`);
+      }
+    }
+
+    sendBtn.addEventListener('click', () => {
+      askJarvis(cmdInput.value);
+      cmdInput.value = '';
+    });
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        askJarvis(cmdInput.value);
+        cmdInput.value = '';
+      }
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'id-ID';
+      recognition.continuous = false;
+
+      micBtn.addEventListener('click', () => {
+        try {
+          recognition.start();
+          micBtn.classList.add('listening');
+        } catch (_) {}
+      });
+      recognition.onresult = (e) => askJarvis(e.results[0][0].transcript);
+      recognition.onend = () => micBtn.classList.remove('listening');
+      recognition.onerror = () => micBtn.classList.remove('listening');
+    } else {
+      micBtn.style.display = 'none';
+    }
+
+    syncFromCloud();
+  </script>
+</body>
+</html>
